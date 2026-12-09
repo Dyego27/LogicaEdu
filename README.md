@@ -1,65 +1,61 @@
 # LogicaEdu
 
-Aplicativo Android de formação em BNCC de Computação, voltado a professores e estudantes. A versão 1.0 trabalha o eixo Pensamento Computacional com situações do cotidiano escolar e propostas de atividades com e sem tecnologia.
+Aplicativo Android de formação em BNCC de Computação para professores e estudantes. A interface da versão 1.1 usa componentes React Native e Expo, com o conteúdo da trilha incluído no aplicativo.
 
-[Baixar o APK da versão 1.0](../../releases/tag/v1.0.0)
+## O que funciona
 
-## O que já funciona
+- **Início e Material:** retome a trilha, consulte sugestões e entre nas coleções ou nos materiais salvos.
+- **BNCC:** escolha o nível de ensino, ative Pensamento Computacional e avance pelos 13 módulos em sequência. Mundo Digital e Cultura Digital aparecem bloqueados.
+- **Aulas:** leia explicações, veja exemplos de sala de aula e miniaulas visuais legendadas, e pratique com 39 exercícios. As atividades incluem propostas plugadas e desplugadas.
+- **XP:** a primeira conclusão de cada módulo concede 50 XP e uma conquista, com som e confetes. Repetir o módulo permite praticar sem somar pontos. Há controles separados para som e animação, e o app respeita a preferência de movimento reduzido.
+- **Explorar:** busque materiais e navegue pelas coleções e filtros. Os planos de aula e materiais de estudo podem ser exportados em PDF.
+- **Comunidade:** consulte os recursos de exemplo, publique recursos locais com anexo ou link, use curtidas e favoritos, e compartilhe pelo Android.
+- **Conta:** alterne entre os perfis locais de professor e estudante, com progresso separado. Consulte sequência de estudo, conquistas, histórico e notificações de conclusão.
 
-- **Formação:** escolha do nível de ensino e ativação do eixo Pensamento Computacional. A trilha tem 13 módulos com desbloqueio sequencial. Mundo Digital e Cultura Digital aparecem bloqueados.
-- **Módulos:** explicações, exemplos de sala de aula, atividades plugadas e desplugadas, 13 miniaulas visuais legendadas e 39 exercícios com retorno imediato.
-- **XP e conquistas:** a primeira conclusão de cada módulo concede 50 XP, libera uma conquista e exibe uma celebração com som e confetes. A repetição do módulo não soma pontos. Som e animação podem ser desligados.
-- **Material e Explorar:** coleções, busca, filtros e exportação de planos de aula ou material de estudo em PDF.
-- **Comunidade:** consulta de exemplos, publicação local de recursos com anexo ou link, curtidas, favoritos e compartilhamento pelo Android.
-- **Conta:** perfis locais de professor e estudante, progresso separado por perfil, sequência de estudos, histórico e notificações de conquistas.
-
-O conteúdo da trilha funciona sem internet. Perfis, progresso e publicações são armazenados no próprio aparelho. Links externos abrem no navegador.
+A trilha funciona offline após a instalação. Progresso, perfis e publicações ficam no aparelho. Links externos abrem no navegador.
 
 ## O que falta terminar
 
-- Preencher as trilhas de Mundo Digital e Cultura Digital e definir como serão desbloqueadas.
-- Implementar contas, sincronização entre aparelhos e um feed compartilhado. A Comunidade atual é local.
-- Testar a instalação em aparelhos Android, incluindo exportação de PDF, compartilhamento de anexos e som de conclusão. O fluxo principal foi testado na prévia web e a assinatura do APK foi verificada.
-- Comparar cada tela com o protótipo do Figma em diferentes tamanhos. Nesta versão, a adaptação visual foi conferida na prévia web, com a comparação pixel a pixel ainda pendente.
+- Preencher Mundo Digital e Cultura Digital e definir o desbloqueio dessas trilhas.
+- Implementar contas online, sincronização e um feed compartilhado.
+- Validar a versão React Native em aparelhos Android, principalmente criação de PDF, acesso a pastas, compartilhamento e som. O projeto inclui testes de regras de formação e pode gerar o bundle Android para verificação.
+- Comparar as telas com o Figma em diferentes tamanhos, incluindo escala de texto ampliada.
+- Migrar os dados das instalações da versão 1.0. O armazenamento local desta versão é separado dos dados do APK anterior.
 
 ## Possíveis evoluções
 
-- Aprofundar a adaptação dos exercícios para cada etapa de ensino.
+- Adaptar mais exercícios às etapas de ensino.
 - Adicionar narração opcional às miniaulas e ampliar a cobertura de acessibilidade.
-- Automatizar a compilação e as verificações do Android antes de cada release.
+- Automatizar os testes e a compilação antes das releases.
 
-## Instalação e desenvolvimento
+## Rodar o projeto
 
-O APK requer Android 8.0 (API 26) ou superior e um Android System WebView atualizado. Na release, abra `LogicaEdu.apk` no aparelho para instalar.
+Use Node.js 20.19.4 ou 22 LTS recente, npm e Android Studio com o SDK 36, JDK 17 e um dispositivo ou emulador configurado.
 
-A compilação usa Windows, PowerShell, JDK 21 no `PATH`, Android SDK Platform 36 e Build Tools 36.0.0. O script procura o SDK em `%LOCALAPPDATA%\Android\Sdk`.
-
-```powershell
-.\build-apk.ps1 -Output .\build\LogicaEdu.apk
+```sh
+npm ci
+npm test
+npx expo run:android
 ```
 
-O script cria uma chave local de teste na primeira compilação. Um APK recompilado com outra chave terá assinatura diferente da versão publicada.
+Para recarregar o JavaScript durante o desenvolvimento, rode `npm start` e selecione Android. Para verificar se a interface e seus recursos entram no bundle:
 
-Para abrir a interface no computador, use Node.js:
-
-```powershell
-node .\preview.cjs
+```sh
+npx expo export --platform android --output-dir dist
 ```
 
-Acesse [127.0.0.1:8765](http://127.0.0.1:8765/). O seletor de arquivos, a exportação em PDF e o compartilhamento com outros aplicativos usam a integração nativa do Android.
+O projeto Android pode ser gerado pelo Expo. Os diretórios nativos produzidos no build ficam fora do Git. O APK de [v1.0.0](../../releases/tag/v1.0.0) corresponde à versão anterior.
 
 | Caminho | Conteúdo |
 | --- | --- |
-| `assets/` | Interface, conteúdo didático, fonte e áudio |
-| `src/` | Atividade Android, WebView, geração de PDF e compartilhamento |
-| `res/` | Recursos do Android |
-| `AndroidManifest.xml` | Configuração do aplicativo |
-| `build-apk.ps1` | Compilação, assinatura e verificação |
-| `sound.cjs` | Geração do áudio original de conclusão |
+| `App.jsx` | Navegação, hidratação dos perfis e integração das telas |
+| `mobile/` | Telas, componentes, conteúdo didático, regras de progresso e integração com o aparelho |
+| `assets/` | Fonte, retrato e som de conclusão |
+| `tests/` | Testes das regras de formação e do estado local |
+| `app.json` | Identidade do aplicativo e configuração do Expo |
 
 ## Referências
 
 - [Protótipo LogicaEdu no Figma](https://www.figma.com/proto/Qm8ewzU5aAGI9JcYuLjxG6/Untitled?node-id=2-2)
 - [Guia de Educação Digital e Midiática do MEC](https://www.gov.br/mec/pt-br/escolas-conectadas/documentos/guia_eddigital_versofinaloficial.pdf)
 - [Licença da fonte Playfair Display](assets/PlayfairDisplay-OFL.txt)
-

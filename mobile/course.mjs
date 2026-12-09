@@ -212,3 +212,4 @@ const EXAMPLES = [
   {id:'demo-rotas', title:'Depuração de Rotas', level:1, type:'Plano de aula', mode:'Desplugada', author:'Equipe LogicaEdu', module:6, description:'Encontre a primeira instrução que desvia o trajeto.'},
   {id:'demo-scratch', title:'Decisões com blocos', level:1, type:'Atividade', mode:'Plugada', author:'Equipe LogicaEdu', module:2, description:'Crie uma regra condicional e teste os caminhos possíveis.'}
 ];
+export { AXES, LEVELS, MEC, MODULES, XP_PER_MODULE, EXAMPLES };
