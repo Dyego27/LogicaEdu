@@ -1,14 +1,20 @@
+import type { ReactNode } from 'react';
+import type { AnswerResult, ChangeProfile, ExportPlan, Module, Navigate, OpenModule, OpenPicker, Profile } from './models';
+import type { Glyph } from './ui';
+
+type StudyProps = { profile: Profile; teacher: boolean; go: Navigate; openModule: OpenModule; openPicker: OpenPicker; changeProfile: ChangeProfile };
+type AxisSelection = { selectAxis: (index: number) => void };
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { AXES, LEVELS, MODULES, XP_PER_MODULE } from './course.mjs';
-import { actionTitle, nextModule, streak } from './state.mjs';
+import { AXES, LEVELS, MODULES, XP_PER_MODULE } from './course';
+import { actionTitle, nextModule, streak } from './state';
 import { Badge, Back, Brand, Bubble, Button, Card, Choice, Copy, Eyebrow, Heading, Icon, Picker, Progress, layout, palette as p } from './ui';
 
 const levelChoices = LEVELS.map((label, value) => ({ label, value }));
-const percent = profile => Math.round(Object.keys(profile.completed).length / MODULES.length * 100);
-const shortName = item => item.short ?? item.title;
+const percent = (profile: Profile) => Math.round(Object.keys(profile.completed).length / MODULES.length * 100);
+const shortName = (item: Module) => item.short ?? item.title;
 
-export function Welcome({ profile, teacher, changeProfile, switchRole, start }) {
+export function Welcome({ profile, teacher, changeProfile, switchRole, start }: Pick<StudyProps, 'profile' | 'teacher' | 'changeProfile'> & { switchRole: () => void; start: () => void }) {
   return <View style={styles.welcome}>
     <Brand size={50} />
     <Copy style={styles.intro}>{teacher ? 'Aprenda a ensinar computação na sua escola' : 'Aprenda computação no seu ritmo'}</Copy>
@@ -32,7 +38,7 @@ export function Welcome({ profile, teacher, changeProfile, switchRole, start }) 
   </View>;
 }
 
-export function Home({ profile, teacher, go, selectAxis, openModule }) {
+export function Home({ profile, teacher, go, selectAxis, openModule }: Pick<StudyProps, 'profile' | 'teacher' | 'go' | 'openModule'> & AxisSelection) {
   const next = nextModule(profile);
   const done = Object.keys(profile.completed);
   const days = streak(profile);
@@ -58,7 +64,7 @@ export function Home({ profile, teacher, go, selectAxis, openModule }) {
     </Card>
     <Card onPress={() => go('xp')} style={layout.row}>
       <Bubble name="trophy" gold />
-      <View style={layout.grow}><Copy bold>{done.length ? MODULES[done.at(-1)].medal : 'Sua primeira conquista'}</Copy><Copy small muted>{done.length ? 'Veja suas conquistas da trilha.' : 'Conclua um módulo para desbloquear.'}</Copy></View>
+      <View style={layout.grow}><Copy bold>{done.length ? MODULES[Number(done.at(-1))].medal : 'Sua primeira conquista'}</Copy><Copy small muted>{done.length ? 'Veja suas conquistas da trilha.' : 'Conclua um módulo para desbloquear.'}</Copy></View>
     </Card>
     <Heading level={2}>Sugestão para você</Heading>
     <View style={layout.row}>
@@ -68,7 +74,7 @@ export function Home({ profile, teacher, go, selectAxis, openModule }) {
   </View>;
 }
 
-export function Axes({ profile, selectAxis }) {
+export function Axes({ profile, selectAxis }: Pick<StudyProps, 'profile'> & AxisSelection) {
   return <View style={layout.stack}>
     <Eyebrow>Currículo na prática</Eyebrow>
     <Heading>BNCC de Computação</Heading>
@@ -85,7 +91,7 @@ export function Axes({ profile, selectAxis }) {
   </View>;
 }
 
-export function Trail({ profile, go, openModule, openPicker, changeProfile }) {
+export function Trail({ profile, go, openModule, openPicker, changeProfile }: Omit<StudyProps, 'teacher'>) {
   const next = nextModule(profile);
   return <View style={layout.stack}>
     <Back onPress={() => go('axes')}>BNCC de Computação</Back>
@@ -110,7 +116,7 @@ export function Trail({ profile, go, openModule, openPicker, changeProfile }) {
   </View>;
 }
 
-function Accordion({ icon, title, label, children }) {
+function Accordion({ icon, title, label, children }: { icon: Glyph; title: string; label: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return <Card style={styles.accordion}>
     <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} style={layout.row} onPress={() => setOpen(value => !value)}>
@@ -120,7 +126,7 @@ function Accordion({ icon, title, label, children }) {
   </Card>;
 }
 
-function MiniLesson({ item }) {
+function MiniLesson({ item }: { item: Module }) {
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
   useEffect(() => {
@@ -129,7 +135,7 @@ function MiniLesson({ item }) {
     return () => clearInterval(timer);
   }, [playing]);
   useEffect(() => { if (time === 24) setPlaying(false); }, [time]);
-  const scenes = [['brain', 'A ideia', item.idea], ['chat', 'Um exemplo', item.example], ['check', 'Como aplicar', item.concept]];
+  const scenes = [['brain', 'A ideia', item.idea], ['chat', 'Um exemplo', item.example], ['check', 'Como aplicar', item.concept]] as const;
   const [glyph, title, copy] = scenes[Math.min(2, Math.floor(time / 8))];
   return <View style={layout.stack}>
     <View style={styles.video}>
@@ -155,7 +161,7 @@ const adaptations = [
   'Ajuste a quantidade de passos, a autonomia e a exigência da justificativa para cada turma.',
 ];
 
-export function Lesson({ index, level, teacher, go, savePlan }) {
+export function Lesson({ index, level, teacher, go, savePlan }: Pick<StudyProps, 'teacher' | 'go'> & { index: number; level: number; savePlan: ExportPlan }) {
   const item = MODULES[index];
   const [tab, setTab] = useState('Explicação');
   return <View style={layout.stack}>
@@ -184,11 +190,13 @@ export function Lesson({ index, level, teacher, go, savePlan }) {
   </View>;
 }
 
-export function Quiz({ index, initialStep, confirmAnswer, go }) {
+export function Quiz({ index, initialStep, confirmAnswer, go }: {
+  index: number; initialStep: number; go: Navigate; confirmAnswer: (index: number, step: number, option: number) => AnswerResult | null;
+}) {
   const item = MODULES[index];
   const [step, setStep] = useState(initialStep);
-  const [selected, choose] = useState(null);
-  const [feedback, setFeedback] = useState(null);
+  const [selected, choose] = useState<number | null>(null);
+  const [feedback, setFeedback] = useState<'correct' | 'wrong' | null>(null);
   const [scenario, question, options, , explanation] = item.questions[step];
   const confirm = () => {
     if (selected === null || feedback === 'correct') return;
@@ -218,7 +226,7 @@ export function Quiz({ index, initialStep, confirmAnswer, go }) {
 
 const colors = [p.gold, p.purple, '#37c88c', '#ee7b93', '#69b7ec', '#a092e6'];
 
-function CelebrationTrophy({ animate }) {
+function CelebrationTrophy({ animate }: { animate: boolean }) {
   const { width } = useWindowDimensions();
   const clock = useRef(new Animated.Value(animate ? 0 : 1)).current;
   const particles = useRef(Array.from({ length: 46 }, (_, index) => ({
@@ -256,7 +264,9 @@ function CelebrationTrophy({ animate }) {
   </View>;
 }
 
-export function Success({ index, fresh, animate, profile, teacher, go, openModule, savePlan }) {
+export function Success({ index, fresh, animate, profile, teacher, go, openModule, savePlan }: Pick<StudyProps, 'profile' | 'teacher' | 'go' | 'openModule'> & {
+  index: number; fresh: boolean; animate: boolean; savePlan: ExportPlan;
+}) {
   const item = MODULES[index];
   const doneAll = index === MODULES.length - 1 && nextModule(profile) < 0;
   return <View style={[styles.success, layout.stack]}>

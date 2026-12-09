@@ -1,18 +1,22 @@
+import type { Attachment, Filters as LibraryFilters, Mode as ResourceMode, Navigate, OpenPicker, Profile, Resource, ResourceActions, ResourceDraft, ResourceType } from './models';
+
+type FilterProps = { filters: LibraryFilters; openPicker: OpenPicker };
+type BrowserProps = FilterProps & { changeFilters: (value: LibraryFilters) => void; profile: Profile };
 
 import React, { useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { AXES, EXAMPLES, LEVELS, MODULES } from './course.mjs';
-import { filterResources, httpUrl, normalize } from './state.mjs';
+import { AXES, EXAMPLES, LEVELS, MODULES } from './course';
+import { filterResources, httpUrl, normalize } from './state';
 import { Back, Bubble, Button, Card, Copy, Eyebrow, Field, Heading, Icon, Picker, layout, palette as p } from './ui';
 
-const types = ['Atividade', 'Plano de aula', 'Vídeo', 'Material de apoio'];
-const modes = ['Plugada', 'Desplugada'];
-const choices = items => items.map((label, value) => ({ label, value }));
+const types: readonly ResourceType[] = ['Atividade', 'Plano de aula', 'Vídeo', 'Material de apoio'];
+const modes: readonly ResourceMode[] = ['Plugada', 'Desplugada'];
+const choices = (items: readonly string[]) => items.map((label, value) => ({ label, value }));
 const levels = choices(LEVELS);
 const axes = choices(AXES.map(axis => axis[0]));
-const all = { label: 'Todos', value: '' };
+const all = { label: 'Todos', value: '' } as const;
 
-function Mode({ value, onChange }) {
+function Mode({ value, onChange }: { value: ResourceMode | ''; onChange: (value: ResourceMode) => void }) {
   return <View style={layout.row}>{modes.map((mode, index) =>
     <Pressable key={mode} accessibilityRole="button" accessibilityState={{ selected: mode === value }}
       onPress={() => onChange(mode)} style={[styles.mode, mode === value && styles.selectedMode]}>
@@ -21,8 +25,8 @@ function Mode({ value, onChange }) {
     </Pressable>)}</View>;
 }
 
-function Filters({ filters, change, openPicker, community }) {
-  const update = (key, value) => change({ ...filters, [key]: value });
+function Filters({ filters, change, openPicker, community }: FilterProps & { change: (value: LibraryFilters) => void; community?: boolean }) {
+  const update = <K extends keyof LibraryFilters,>(key: K, value: LibraryFilters[K]) => change({ ...filters, [key]: value });
   return <View style={layout.stack}>
     <View style={[styles.search, layout.row]}><Icon name="search" />
       <TextInput value={filters.query} onChangeText={query => update('query', query)}
@@ -42,9 +46,9 @@ function Filters({ filters, change, openPicker, community }) {
   </View>;
 }
 
-const empty = { query: '', axis: '', level: '', type: '', mode: '', collection: '' };
+const empty: LibraryFilters = { query: '', axis: '', level: '', type: '', mode: '', collection: '' };
 
-export function Explore({ filters, changeFilters, openPicker, showMaterial, profile }) {
+export function Explore({ filters, changeFilters, openPicker, showMaterial, profile }: BrowserProps & { showMaterial: (index: number, level: number, mode: ResourceMode | '') => void }) {
   const active = Object.values(filters).some(Boolean);
   const list = MODULES.map((module, index) => ({ module, index })).filter(({ module, index }) =>
     (!filters.axis || filters.axis === '0') && (filters.collection !== 'sixth' || index < 8) &&
@@ -78,7 +82,7 @@ export function Explore({ filters, changeFilters, openPicker, showMaterial, prof
   </View>;
 }
 
-export function ResourceCard({ item, profile, toggle, showResource, download }) {
+export function ResourceCard({ item, profile, toggle, showResource, download }: ResourceActions & { item: Resource; profile: Profile }) {
   const liked = profile.likes.includes(item.id);
   const saved = profile.saved.includes(item.id);
   return <Card style={layout.stack}>
@@ -101,7 +105,7 @@ export function ResourceCard({ item, profile, toggle, showResource, download }) 
   </Card>;
 }
 
-export function Community({ filters, changeFilters, openPicker, posts, go, ...actions }) {
+export function Community({ filters, changeFilters, openPicker, posts, go, ...actions }: BrowserProps & ResourceActions & { posts: readonly Resource[]; go: Navigate }) {
   const resources = filterResources([...posts].reverse().concat(EXAMPLES), filters);
   return <View style={layout.stack}>
     <Eyebrow>Professores que compartilham</Eyebrow><Heading>Comunidade</Heading>
@@ -115,18 +119,20 @@ export function Community({ filters, changeFilters, openPicker, posts, go, ...ac
 }
 
 
-export function Publish({ profile, go, openPicker, chooseAttachment, publish }) {
-  const [form, setForm] = useState({ title: '', description: '', link: '', attachment: null, level: profile.level, type: types[0], mode: modes[0] });
+export function Publish({ profile, go, openPicker, chooseAttachment, publish }: {
+  profile: Profile; go: Navigate; openPicker: OpenPicker; chooseAttachment: () => Promise<Attachment | null>; publish: (form: ResourceDraft) => Promise<void>;
+}) {
+  const [form, setForm] = useState<ResourceDraft>({ title: '', description: '', link: '', attachment: null, level: profile.level, type: types[0], mode: modes[0] });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const transaction = useRef(false);
-  const update = (key, value) => setForm(previous => ({ ...previous, [key]: value }));
-  const run = async operation => {
+  const update = <K extends keyof ResourceDraft,>(key: K, value: ResourceDraft[K]) => setForm(previous => ({ ...previous, [key]: value }));
+  const run = async (operation: () => Promise<void>) => {
     if (transaction.current) return;
     transaction.current = true;
     setError('');
     setBusy(true);
-    try { await operation(); } catch (failure) { setError(failure.message || 'Não foi possível completar a ação.'); }
+    try { await operation(); } catch (failure) { setError(failure instanceof Error ? failure.message : 'Não foi possível completar a ação.'); }
     finally { transaction.current = false; setBusy(false); }
   };
   const attach = () => run(async () => {

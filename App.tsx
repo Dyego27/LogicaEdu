@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import type { AppState, ChangeProfile, ExportPlan, Filters, MainTab, Mode, Navigate, OpenPicker, Resource, ResourceActions, ResourceDraft, Route, ScreenName, SheetData } from './mobile/models';
 
 import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, BackHandler, Pressable, ScrollView, StatusBar, StyleSheet, View } from 'react-native';
@@ -6,20 +8,20 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFonts } from 'expo-font';
 import { useAudioPlayer } from 'expo-audio';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { AXES, EXAMPLES, LEVELS, MODULES } from './mobile/course.mjs';
-import { STORAGE_KEY, answer, initialState, moduleAvailable, readState, recordAccess, toggleId, xpTotal } from './mobile/state.mjs';
+import { AXES, EXAMPLES, LEVELS, MODULES } from './mobile/course';
+import { STORAGE_KEY, answer, initialState, moduleAvailable, readState, recordAccess, toggleId, xpTotal } from './mobile/state';
 import { Account, AccountPage, Settings } from './mobile/account';
 import { Community, Explore, Publish } from './mobile/library';
 import { Axes, Home, Lesson, Quiz, Success, Trail, Welcome } from './mobile/study';
-import { Badge, Brand, Button, Card, Copy, Heading, Icon, Sheet, layout, palette as p } from './mobile/ui';
+import { Badge, Brand, Button, Copy, Heading, Icon, Sheet, layout, palette as p } from './mobile/ui';
 import { chooseAttachment, downloadResource, keepAttachment, openLink, savePlan, shareResource } from './mobile/device';
 
-const homeFilters = { query: '', axis: '', level: '', type: '', mode: '', collection: '' };
+const homeFilters: Filters = { query: '', axis: '', level: '', type: '', mode: '', collection: '' };
 const navTabs = [
   ['home', 'home', 'Início'], ['axes', 'book', 'BNCC'], ['explore', 'search', 'Explorar'],
   ['community', 'users', 'Comunidade'], ['account', 'user', 'Conta'],
-];
-const navGroup = {
+] as const;
+const navGroup: Partial<Record<ScreenName, MainTab>> = {
   welcome: 'home', trail: 'axes', lesson: 'axes', quiz: 'axes', success: 'axes', publish: 'community',
   settings: 'account', history: 'account', notifications: 'account', saved: 'account', xp: 'account',
 };
@@ -30,19 +32,19 @@ function LogicaEdu() {
     ...MaterialCommunityIcons.font,
   });
   const player = useAudioPlayer(require('./assets/celebrate.wav'));
-  const [state, setState] = useState(null);
-  const current = useRef(null);
+  const [state, setState] = useState<AppState | null>(null);
+  const current = useRef<AppState | null>(null);
   const pendingSave = useRef(Promise.resolve());
   const actionInProgress = useRef(false);
-  const noticeTimer = useRef();
-  const [route, setRoute] = useState({ name: 'welcome' });
-  const [sheet, setSheet] = useState(null);
+  const noticeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [route, setRoute] = useState<Route>({ name: 'welcome' });
+  const [sheet, setSheet] = useState<SheetData | null>(null);
   const [notice, setNotice] = useState('');
   const [readError, setReadError] = useState(false);
   const [readAttempt, setReadAttempt] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(true);
   const [exploreFilters, setExploreFilters] = useState(homeFilters);
-  const [communityFilters, setCommunityFilters] = useState({ ...homeFilters, mode: 'Desplugada' });
+  const [communityFilters, setCommunityFilters] = useState<Filters>({ ...homeFilters, mode: 'Desplugada' });
 
   useEffect(() => {
     let active = true;
@@ -63,12 +65,13 @@ function LogicaEdu() {
     return () => { active = false; subscription.remove(); clearTimeout(noticeTimer.current); };
   }, []);
 
-  const notify = text => {
+  const notify = (text: string) => {
     clearTimeout(noticeTimer.current);
     setNotice(text);
     noticeTimer.current = setTimeout(() => setNotice(''), 2900);
   };
-  const change = update => {
+  const change = (update: (previous: AppState) => AppState) => {
+    if (!current.current) return Promise.resolve();
     const next = update(current.current);
     current.current = next;
     setState(next);
@@ -77,23 +80,31 @@ function LogicaEdu() {
       .catch(() => { notify('Não foi possível salvar os dados no aparelho.'); });
     return pendingSave.current;
   };
-  const changeProfile = values => change(value => ({
+  const changeProfile: ChangeProfile = values => change(value => ({
     ...value, profiles: { ...value.profiles, [value.role]: { ...value.profiles[value.role], ...values } },
   }));
 
 
-  const go = (name, info = {}) => {
+  const go: Navigate = (...args) => {
     const data = current.current;
     if (!data) return;
-    const active = data.profiles[data.role];
-    if (name === 'home' && !data.started) name = 'welcome';
-    if (name === 'trail' && !active.axis) name = 'axes';
-    if (['lesson', 'quiz', 'success'].includes(name) && !moduleAvailable(active, info.index)) {
-      notify(active.axis ? 'Conclua o módulo anterior para avançar.' : 'Escolha o eixo Pensamento Computacional primeiro.');
-      return;
+
+    const [name, info] = args;
+    let target: Route;
+    if (name === 'lesson' || name === 'quiz' || name === 'success') {
+      const active = data.profiles[data.role];
+      if (!moduleAvailable(active, info.index)) {
+        notify(active.axis ? 'Conclua o módulo anterior para avançar.' : 'Escolha o eixo Pensamento Computacional primeiro.');
+        return;
+      }
+      target = name === 'success' ? { name, index: info.index, fresh: args[1].fresh } : { name, index: info.index };
+    } else {
+      const destination = name === 'home' && !data.started ? 'welcome' :
+        name === 'trail' && !data.profiles[data.role].axis ? 'axes' : name;
+      target = { name: destination, from: info && 'from' in info ? info.from : undefined };
     }
     setSheet(null);
-    setRoute({ name, ...info });
+    setRoute(target);
   };
   const backTo = route.from === 'home' ? 'home' : 'account';
   useEffect(() => {
@@ -137,11 +148,11 @@ function LogicaEdu() {
   const profile = state.profiles[state.role];
   const teacher = state.role === 'teacher';
   const { name, index } = route;
-  const openPicker = (title, choices, onChange) => setSheet({
+  const openPicker: OpenPicker = (title, choices, onChange) => setSheet({
     title, content: <View style={layout.stack}>{choices.map(choice => <Button key={String(choice.value)}
       tone="line" small title={choice.label} onPress={() => { setSheet(null); onChange(choice.value); }} />)}</View>,
   });
-  const selectAxis = i => {
+  const selectAxis = (i: number) => {
     if (i !== 0) {
       setSheet({ title: AXES[i][0], content: <Copy>Este eixo está bloqueado nesta edição. A formação disponível é Pensamento Computacional.</Copy> });
     } else if (profile.axis) go('trail');
@@ -151,13 +162,14 @@ function LogicaEdu() {
         <Button title="Confirmar eixo" onPress={() => { changeProfile({ axis: true }); go('trail'); }} /></>,
     });
   };
-  const openModule = index => {
-    const latest = current.current.profiles[current.current.role];
+  const openModule = (index: number) => {
+    const data = current.current ?? state;
+    const latest = data.profiles[data.role];
     if (moduleAvailable(latest, index)) changeProfile({ history: recordAccess(latest, index, Date.now()).history });
     go('lesson', { index });
   };
-  const confirmAnswer = (index, step, option) => {
-    const latest = current.current;
+  const confirmAnswer = (index: number, step: number, option: number) => {
+    const latest = current.current ?? state;
     const result = answer(latest.profiles[latest.role], index, step, option, Date.now());
     if (!result?.correct) return result;
     changeProfile(result.profile);
@@ -169,19 +181,19 @@ function LogicaEdu() {
     }
     return result;
   };
-  const runNative = async (operation, success) => {
+  const runNative = async (operation: () => Promise<unknown>, success?: string) => {
     if (actionInProgress.current) return;
     actionInProgress.current = true;
     try {
       const result = await operation();
       if (result && success) notify(success);
     } catch (error) {
-      notify(error?.message || 'Não foi possível completar a ação.');
+      notify(error instanceof Error ? error.message : 'Não foi possível completar a ação.');
     } finally { actionInProgress.current = false; }
   };
-  const exportPlan = (index, level = profile.level) => runNative(() => savePlan(index, level, teacher), 'Arquivo salvo.');
-  const download = item => runNative(() => downloadResource(item, teacher), 'Arquivo salvo.');
-  const showMaterial = (i, level, mode) => {
+  const exportPlan: ExportPlan = (index, level = profile.level) => runNative(() => savePlan(index, level, teacher), 'Arquivo salvo.');
+  const download = (item: Resource) => runNative(() => downloadResource(item, teacher), 'Arquivo salvo.');
+  const showMaterial = (i: number, level: number, mode: Mode | '') => {
     const m = MODULES[i];
     const available = moduleAvailable(profile, i);
     setSheet({
@@ -194,7 +206,7 @@ function LogicaEdu() {
       </>,
     });
   };
-  const showResource = item => setSheet({
+  const showResource = (item: Resource) => setSheet({
     title: item.title,
     content: <>
       <Copy>{item.description}</Copy><Copy small muted>{LEVELS[item.level]} · {item.mode}</Copy>
@@ -202,16 +214,17 @@ function LogicaEdu() {
       <Button tone="line" title="Compartilhar" icon="share" onPress={() => { setSheet(null); runNative(() => shareResource(item)); }} />
     </>,
   });
-  const resourceActions = {
+  const resourceActions: ResourceActions = {
     toggle: (key, id) => {
-      const latest = current.current.profiles[current.current.role];
+      const data = current.current ?? state;
+      const latest = data.profiles[data.role];
       const next = toggleId(latest[key], id);
       changeProfile({ [key]: next });
       if (key === 'saved') notify(next.includes(id) ? 'Material salvo.' : 'Material removido dos salvos.');
     },
     showResource, download,
   };
-  const publish = async form => {
+  const publish = async (form: ResourceDraft) => {
     const id = 'local-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
     const attachment = await keepAttachment(form.attachment, id);
     await change(value => ({ ...value, posts: [...value.posts, { ...form, id, author: profile.name, attachment }] }));
@@ -222,7 +235,7 @@ function LogicaEdu() {
 
 
   const mainProps = { profile, teacher, go, openModule, openPicker, changeProfile };
-  let screen;
+  let screen: ReactNode;
   switch (name) {
     case 'welcome':
       screen = <Welcome {...mainProps} switchRole={() => change(value => ({ ...value, role: value.role === 'teacher' ? 'student' : 'teacher' }))}
@@ -257,7 +270,7 @@ function LogicaEdu() {
       break;
     default:
       screen = <AccountPage {...mainProps} name={name} backTo={backTo} resourceActions={resourceActions}
-        resources={profile.saved.map(id => [...EXAMPLES, ...state.posts].find(item => item.id === id)).filter(Boolean)} />;
+        resources={profile.saved.map(id => [...EXAMPLES, ...state.posts].find(item => item.id === id)).filter((item): item is Resource => item !== undefined)} />;
   }
 
   const selected = navGroup[name] || name;

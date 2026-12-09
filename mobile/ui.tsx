@@ -1,3 +1,11 @@
+import type { ReactNode } from 'react';
+import type { KeyboardTypeOptions, StyleProp, TextStyle, ViewStyle } from 'react-native';
+import type { ChoiceItem, OpenPicker, SheetData } from './models';
+
+type Handler = () => void;
+type Children = { children: ReactNode };
+type TextDecoration = { style?: StyleProp<TextStyle> };
+type ViewDecoration = { style?: StyleProp<ViewStyle> };
 import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -28,37 +36,41 @@ const glyphs = {
   heartFill: 'heart', bookmark: 'bookmark-outline', bookmarkFill: 'bookmark', folder: 'folder-outline',
   clock: 'history', bell: 'bell-outline', settings: 'cog-outline', logout: 'logout',
   upload: 'tray-arrow-up', download: 'tray-arrow-down', play: 'play', pause: 'pause', share: 'share-variant-outline',
-};
+} as const satisfies Record<string, React.ComponentProps<typeof MaterialCommunityIcons>['name']>;
 
-export function Icon({ name, size = 21, color = p.deep }) {
+export type Glyph = keyof typeof glyphs;
+
+export function Icon({ name, size = 21, color = p.deep }: { name: Glyph; size?: number; color?: string }) {
   return <MaterialCommunityIcons name={glyphs[name]} size={size} color={color} accessibilityElementsHidden importantForAccessibility="no" />;
 }
 
-export function Copy({ children, style, muted, small, bold, color }) {
+export function Copy({ children, style, muted, small, bold, color }: Children & TextDecoration & { muted?: boolean; small?: boolean; bold?: boolean; color?: string }) {
   return <Text style={[styles.copy, muted && styles.muted, small && styles.small, bold && styles.bold, color && { color }, style]}>{children}</Text>;
 }
 
-export function Heading({ children, level = 1, style }) {
+export function Heading({ children, level = 1, style }: Children & TextDecoration & { level?: 1 | 2 | 3 }) {
   return <Text accessibilityRole="header" style={[styles.heading, level === 2 && styles.heading2, level === 3 && styles.heading3, style]}>{children}</Text>;
 }
 
-export function Eyebrow({ children, style }) {
+export function Eyebrow({ children, style }: Children & TextDecoration) {
   return <Text style={[styles.eyebrow, style]}>{children}</Text>;
 }
 
-export function Brand({ size = 24, onPress }) {
+export function Brand({ size = 24, onPress }: { size?: number; onPress?: Handler }) {
   const label = <Text style={[styles.brand, { fontSize: size }]}>LogicaEdu</Text>;
   return onPress ? <Pressable accessibilityRole="button" onPress={onPress}>{label}</Pressable> : label;
 }
 
-export function Card({ children, onPress, style, label }) {
+export function Card({ children, onPress, style, label }: Children & ViewDecoration & { onPress?: Handler; label?: string }) {
   return onPress ? (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
       style={({ pressed }) => [styles.card, style, pressed && styles.pressed]}>{children}</Pressable>
   ) : <View style={[styles.card, style]}>{children}</View>;
 }
 
-export function Button({ title, onPress, tone = 'primary', icon, disabled, small, style, label }) {
+export function Button({ title, onPress, tone = 'primary', icon, disabled, small, style, label }: ViewDecoration & {
+  title: string; onPress: Handler; tone?: 'primary' | 'line' | 'plain'; icon?: Glyph; disabled?: boolean; small?: boolean; label?: string;
+}) {
   const foreground = tone === 'primary' && !disabled ? p.white : p.deep;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label || title}
@@ -73,13 +85,13 @@ export function Button({ title, onPress, tone = 'primary', icon, disabled, small
   );
 }
 
-export function Back({ children, onPress }) {
+export function Back({ children, onPress }: Children & { onPress: Handler }) {
   return <Pressable accessibilityRole="button" onPress={onPress} style={styles.back}>
     <Icon name="back" size={17} /><Copy small color={p.deep}>{children}</Copy>
   </Pressable>;
 }
 
-export function Badge({ children, icon, gold, onPress }) {
+export function Badge({ children, icon, gold, onPress }: Children & { icon?: Glyph; gold?: boolean; onPress?: Handler }) {
   const contents = <>
     {icon && <Icon name={icon} size={17} />}
     <Copy color={p.deep} small={!gold} bold={gold}>{children}</Copy>
@@ -88,19 +100,19 @@ export function Badge({ children, icon, gold, onPress }) {
     <View style={[styles.badge, gold && styles.goldBadge]}>{contents}</View>;
 }
 
-export function Bubble({ name, gold, size = 44 }) {
+export function Bubble({ name, gold, size = 44 }: { name: Glyph; gold?: boolean; size?: number }) {
   return <View style={[styles.bubble, { width: size, height: size, borderRadius: size / 2, backgroundColor: gold ? p.gold : p.background }]}>
     <Icon name={name} size={Math.round(size * 0.57)} />
   </View>;
 }
 
-export function Progress({ value }) {
+export function Progress({ value }: { value: number }) {
   return <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: value }} style={styles.track}>
-    <View style={[styles.progress, { width: value + '%' }]} />
+    <View style={[styles.progress, { width: `${value}%` }]} />
   </View>;
 }
 
-export function Choice({ children, selected, onPress, style, disabled }) {
+export function Choice({ children, selected, onPress, style, disabled }: Children & ViewDecoration & { selected: boolean; onPress: Handler; disabled?: boolean }) {
   return <Pressable accessibilityRole="radio" accessibilityState={{ checked: selected, disabled: !!disabled }}
     disabled={disabled} onPress={onPress} style={[styles.choice, style]}>
     <View style={[styles.radio, selected && styles.radioSelected]}>{selected && <View style={styles.radioDot} />}</View>
@@ -108,7 +120,9 @@ export function Choice({ children, selected, onPress, style, disabled }) {
   </Pressable>;
 }
 
-export function Field({ title, value, onChangeText, multiline, keyboardType, maxLength, placeholder }) {
+export function Field({ title, value, onChangeText, multiline, keyboardType, maxLength, placeholder }: {
+  title: string; value: string; onChangeText: (value: string) => void; multiline?: boolean; keyboardType?: KeyboardTypeOptions; maxLength?: number; placeholder?: string;
+}) {
   return <View style={styles.field}>
     <Copy small muted>{title}</Copy>
     <TextInput accessibilityLabel={title} value={value} onChangeText={onChangeText} multiline={multiline}
@@ -118,7 +132,9 @@ export function Field({ title, value, onChangeText, multiline, keyboardType, max
   </View>;
 }
 
-export function Picker({ title, value, choices, openPicker, onChange, style }) {
+export function Picker<T extends string | number>({ title, value, choices, openPicker, onChange, style }: ViewDecoration & {
+  title: string; value: string; choices: readonly ChoiceItem<T>[]; openPicker: OpenPicker; onChange: (value: T) => void;
+}) {
   return <Pressable accessibilityRole="button" accessibilityLabel={title + ': ' + value}
     style={[styles.picker, style]} onPress={() => openPicker(title, choices, onChange)}>
     <View style={layout.grow}><Copy muted small>{title}</Copy><Copy>{value}</Copy></View>
@@ -126,7 +142,7 @@ export function Picker({ title, value, choices, openPicker, onChange, style }) {
   </Pressable>;
 }
 
-export function Sheet({ data, close }) {
+export function Sheet({ data, close }: { data: SheetData | null; close: Handler }) {
   return <Modal transparent visible={!!data} animationType="fade" onRequestClose={close}>
     <View style={styles.backdrop}>
       <Pressable style={StyleSheet.absoluteFill} onPress={close} accessible={false} />

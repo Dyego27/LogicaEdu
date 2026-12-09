@@ -1,15 +1,16 @@
+import type { Module, Resource } from './models';
 'use strict';
 
 const AXES = [
   ['Pensamento Computacional', 'Resolver problemas, passo a passo.', 'brain'],
   ['Mundo Digital', 'Entender o mundo conectado.', 'globe'],
   ['Cultura Digital', 'Criar e participar com responsabilidade.', 'chat']
-];
+] as const;
 const LEVELS = ['EF Anos Iniciais', 'EF Anos Finais', 'Ensino Médio', 'Mais de um nível'];
 const MEC = 'https://www.gov.br/mec/pt-br/escolas-conectadas/documentos/guia_eddigital_versofinaloficial.pdf';
 const XP_PER_MODULE = 50;
 
-const MODULES = [
+const MODULES: readonly Module[] = [
   {
     title: 'Sequências e instruções simples', medal: 'Guia de Sequências',
     idea: 'Uma sequência organiza instruções na ordem em que devem ser executadas. A ordem pode mudar o resultado.',
@@ -207,7 +208,7 @@ const MODULES = [
   }
 ];
 
-const EXAMPLES = [
+const EXAMPLES: readonly Resource[] = [
   {id:'demo-sequencias', title:'Jogo de Sequências', level:0, type:'Atividade', mode:'Desplugada', author:'Prof. Carlos M. · Exemplo', module:0, description:'Cartões de instruções para montar e testar trajetos em duplas.'},
   {id:'demo-rotas', title:'Depuração de Rotas', level:1, type:'Plano de aula', mode:'Desplugada', author:'Equipe LogicaEdu', module:6, description:'Encontre a primeira instrução que desvia o trajeto.'},
   {id:'demo-scratch', title:'Decisões com blocos', level:1, type:'Atividade', mode:'Plugada', author:'Equipe LogicaEdu', module:2, description:'Crie uma regra condicional e teste os caminhos possíveis.'}

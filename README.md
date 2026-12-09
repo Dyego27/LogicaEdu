@@ -1,6 +1,6 @@
 # LogicaEdu
 
-Aplicativo Android de formação em BNCC de Computação para professores e estudantes. A interface da versão 1.1 usa componentes React Native e Expo, com o conteúdo da trilha incluído no aplicativo.
+Aplicativo Android de formação em BNCC de Computação para professores e estudantes. A interface usa React Native com Expo e TypeScript em modo estrito. O conteúdo da trilha vem com o aplicativo.
 
 ## O que funciona
 
@@ -34,6 +34,7 @@ Use Node.js 20.19.4 ou 22 LTS recente, npm e Android Studio com o SDK 36, JDK 17
 
 ```sh
 npm ci
+npm run typecheck
 npm test
 npx expo run:android
 ```
@@ -48,10 +49,10 @@ O projeto Android pode ser gerado pelo Expo. Os diretórios nativos produzidos n
 
 | Caminho | Conteúdo |
 | --- | --- |
-| `App.jsx` | Navegação, hidratação dos perfis e integração das telas |
-| `mobile/` | Telas, componentes, conteúdo didático, regras de progresso e integração com o aparelho |
+| `App.tsx` | Navegação, hidratação dos perfis e integração das telas |
+| `mobile/` | Telas, componentes, modelos de dados, conteúdo didático, regras de progresso e integração com o aparelho |
 | `assets/` | Fonte, retrato e som de conclusão |
-| `tests/` | Testes das regras de formação e do estado local |
+| `tests/` | Testes em TypeScript das regras de formação e da leitura dos dados locais |
 | `app.json` | Identidade do aplicativo e configuração do Expo |
 
 ## Referências

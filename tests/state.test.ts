@@ -1,12 +1,13 @@
+import type { Profile } from '../mobile/models';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { EXAMPLES, MODULES } from '../mobile/course.mjs';
-import { answer, filterResources, httpUrl, initialState, moduleAvailable, nextModule, readState, recordAccess, streak, toggleId, xpTotal } from '../mobile/state.mjs';
+import { EXAMPLES, MODULES } from '../mobile/course';
+import { answer, filterResources, httpUrl, initialState, moduleAvailable, nextModule, readState, recordAccess, streak, toggleId, xpTotal } from '../mobile/state';
 
-const attempt = (profile, index, stamp) => {
+const attempt = (profile: Profile, index: number, stamp: number) => {
   for (const [step, question] of MODULES[index].questions.entries()) {
     const result = answer(profile, index, step, question[3], stamp);
-    assert.equal(result?.correct, true);
+    assert.ok(result?.correct);
     profile = result.profile;
   }
   return profile;
@@ -35,10 +36,13 @@ test('erro e eventos fora de ordem não avançam o exercício', () => {
   let profile = { ...initialState().profiles.teacher, axis: true };
   const correct = MODULES[0].questions[0][3];
   const retry = answer(profile, 0, 0, (correct + 1) % 3, 1760000000000);
+  assert.ok(retry);
   assert.equal(retry.correct, false);
   assert.equal(retry.profile, profile);
   assert.equal(answer(profile, 0, 1, correct, 1760000000000), null);
-  profile = answer(profile, 0, 0, correct, 1760000000000).profile;
+  const accepted = answer(profile, 0, 0, correct, 1760000000000);
+  assert.ok(accepted?.correct);
+  profile = accepted.profile;
   assert.equal(profile.attempts[0], 1);
   assert.equal(answer(profile, 0, 0, correct, 1760000000000), null);
 });
@@ -76,4 +80,20 @@ test('links de publicações aceitam somente HTTP e HTTPS válidos', () => {
   assert.equal(httpUrl('file:///dados.txt'), null);
   assert.equal(httpUrl('https://usuario:senha@example.org'), null);
   assert.equal(httpUrl('https://'), null);
+});
+
+test('dados inválidos não entram no fluxo de navegação', () => {
+  const state = initialState();
+  const withInvalidLevel = { ...state.profiles.teacher, level: 99 };
+  const withInvalidExercise = { ...state.profiles.teacher, attempts: { 0: 3 } };
+  for (const teacher of [withInvalidLevel, withInvalidExercise]) {
+    assert.throws(() => readState(JSON.stringify({
+      ...state, profiles: { ...state.profiles, teacher },
+    })), /Dados locais inválidos/);
+  }
+  assert.throws(() => readState(JSON.stringify({
+    ...state, posts: [{ ...EXAMPLES[0], attachment: { uri: 123 } }],
+  })), /Dados locais inválidos/);
+  const posts = [{ ...EXAMPLES[0], attachment: { uri: 'file:///materials/atividade.pdf', name: 'atividade.pdf', mime: 'application/pdf' } }];
+  assert.deepEqual(readState(JSON.stringify({ ...state, posts })).posts, posts);
 });

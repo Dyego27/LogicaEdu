@@ -1,25 +1,26 @@
+import type { Attachment, Resource } from './models';
 import { Linking, Platform, Share } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
-import { LEVELS, MEC, MODULES } from './course.mjs';
-import { httpUrl } from './state.mjs';
+import { LEVELS, MEC, MODULES } from './course';
+import { httpUrl } from './state';
 
 const maxAttachment = 15 * 1024 * 1024;
 const { StorageAccessFramework } = FileSystem;
-const safeName = name => name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-').trim().slice(0, 100) || 'Material';
-const escapeHtml = text => String(text).replace(/[&<>"']/g, char => ({
+const safeName = (name: string) => name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-').trim().slice(0, 100) || 'Material';
+const escapeHtml = (text: string) => String(text).replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-})[char]);
+})[char] ?? char);
 
-export async function openLink(value) {
+export async function openLink(value: string) {
   const url = httpUrl(value);
   if (!url) throw new Error('Endereço indisponível.');
   await Linking.openURL(url);
 }
 
-export async function chooseAttachment() {
+export async function chooseAttachment(): Promise<Attachment | null> {
   const result = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true });
   if (result.canceled) return null;
   const file = result.assets[0];
@@ -30,7 +31,7 @@ export async function chooseAttachment() {
   return { uri: file.uri, name: safeName(file.name), mime: file.mimeType || 'application/octet-stream' };
 }
 
-export async function keepAttachment(file, id) {
+export async function keepAttachment(file: Attachment | null, id: string): Promise<Attachment | null> {
   if (!file) return null;
   const directory = FileSystem.documentDirectory + 'materials/' + id + '/';
   await FileSystem.makeDirectoryAsync(directory, { intermediates: true });
@@ -39,12 +40,12 @@ export async function keepAttachment(file, id) {
   return { ...file, uri };
 }
 
-async function shareFile(file) {
+async function shareFile(file: Attachment) {
   if (!await Sharing.isAvailableAsync()) throw new Error('Compartilhamento indisponível neste aparelho.');
   await Sharing.shareAsync(file.uri, { mimeType: file.mime, dialogTitle: file.name });
 }
 
-async function saveFile(file) {
+async function saveFile(file: Attachment) {
   if (Platform.OS !== 'android') {
     await shareFile(file);
     return true;
@@ -63,7 +64,7 @@ async function saveFile(file) {
   return true;
 }
 
-async function savePdf(title, sections) {
+async function savePdf(title: string, sections: ReadonlyArray<readonly [string, string]>) {
   const markup = sections.map(([label, content]) =>
     '<section><h2>' + escapeHtml(label) + '</h2><p>' + escapeHtml(content) + '</p></section>'
   ).join('');
@@ -82,7 +83,7 @@ async function savePdf(title, sections) {
   return saveFile({ uri, mime: 'application/pdf', name: safeName(title) + '.pdf' });
 }
 
-export function savePlan(index, level, teacher) {
+export function savePlan(index: number, level: number, teacher: boolean) {
   const m = MODULES[index];
   return savePdf((teacher ? 'Plano de aula: ' : 'Material de estudo: ') + m.title, [
     ['BNCC de Computação', 'Pensamento Computacional · ' + LEVELS[level]],
@@ -97,17 +98,17 @@ export function savePlan(index, level, teacher) {
   ]);
 }
 
-export async function downloadResource(item, teacher) {
+export async function downloadResource(item: Resource, teacher: boolean) {
   if (item.attachment) return saveFile(item.attachment);
   if (item.link) {
     await openLink(item.link);
     return false;
   }
-  if (Number.isInteger(item.module)) return savePlan(item.module, item.level, teacher);
+  if (typeof item.module === 'number' && Number.isInteger(item.module)) return savePlan(item.module, item.level, teacher);
   return savePdf(item.title, [['Descrição', item.description], ['Autor', item.author], ['Modalidade', item.mode]]);
 }
 
-export function shareResource(item) {
+export function shareResource(item: Resource) {
   if (item.attachment) return shareFile(item.attachment);
   return Share.share({ message: [item.title, item.description, item.link].filter(Boolean).join('\n') });
 }
